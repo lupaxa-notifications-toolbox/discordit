@@ -37,22 +37,13 @@ def test_prefix_is_required() -> None:
 
 
 def test_redirect_on_get_is_rejected() -> None:
-    with (
-        patch("lupaxa.discordit.client.requests.get", return_value=_response(302)),
-        pytest.raises(ValueError, match="please check your configuration") as exc,
-    ):
+    with patch("lupaxa.discordit.client.requests.get", return_value=_response(302)), pytest.raises(ValueError, match="please check your configuration") as exc:
         Discordit(WEBHOOK)
     assert "tokenvalue" not in str(exc.value)
 
 
 def test_get_error_is_rejected() -> None:
-    with (
-        patch(
-            "lupaxa.discordit.client.requests.get",
-            side_effect=requests.ConnectionError("down"),
-        ),
-        pytest.raises(ValueError, match="please check your configuration"),
-    ):
+    with patch("lupaxa.discordit.client.requests.get", side_effect=requests.ConnectionError("down")), pytest.raises(ValueError, match="please check your configuration"):
         Discordit(WEBHOOK)
 
 
@@ -72,13 +63,7 @@ def test_send_message_posts_text_and_omits_defaults() -> None:
 
 
 def test_send_message_includes_set_defaults() -> None:
-    client = _client(
-        username="PyBot",
-        avatar_url="https://example.com/a.png",
-        tts=True,
-        thread_name="Alerts",
-        allowed_mentions={"parse": []},
-    )
+    client = _client(username="PyBot", avatar_url="https://example.com/a.png", tts=True, thread_name="Alerts", allowed_mentions={"parse": []})
     with patch("lupaxa.discordit.client.requests.post", return_value=_response(204)) as post:
         assert client.send_message("hi") is True
     body = post.call_args.kwargs["json"]
@@ -169,35 +154,20 @@ def test_content_limit() -> None:
 )
 def test_post_errors(status: int, text: str, match: str) -> None:
     client = _client()
-    with (
-        patch("lupaxa.discordit.client.requests.post", return_value=_response(status, text)),
-        pytest.raises(ValueError, match=match) as exc,
-    ):
+    with patch("lupaxa.discordit.client.requests.post", return_value=_response(status, text)), pytest.raises(ValueError, match=match) as exc:
         client.send_message("hi")
     assert "tokenvalue" not in str(exc.value)
 
 
 def test_request_exception_propagates() -> None:
     client = _client()
-    with (
-        patch("lupaxa.discordit.client.requests.post", side_effect=requests.Timeout("slow")),
-        pytest.raises(requests.Timeout),
-    ):
+    with patch("lupaxa.discordit.client.requests.post", side_effect=requests.Timeout("slow")), pytest.raises(requests.Timeout):
         client.send_message("hi")
 
 
 def test_validate_posts_content_username_and_avatar() -> None:
-    client = _client(
-        username="PyBot",
-        avatar_url="https://example.com/a.png",
-        tts=True,
-        thread_name="Alerts",
-        allowed_mentions={"parse": []},
-    )
-    with (
-        patch("lupaxa.discordit.client.requests.get", return_value=_response(200)),
-        patch("lupaxa.discordit.client.requests.post", return_value=_response(204)) as post,
-    ):
+    client = _client(username="PyBot", avatar_url="https://example.com/a.png", tts=True, thread_name="Alerts", allowed_mentions={"parse": []})
+    with patch("lupaxa.discordit.client.requests.get", return_value=_response(200)), patch("lupaxa.discordit.client.requests.post", return_value=_response(204)) as post:
         assert client.validate() is True
     body = post.call_args.kwargs["json"]
     assert body == {

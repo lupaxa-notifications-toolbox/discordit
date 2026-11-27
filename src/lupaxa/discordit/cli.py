@@ -35,35 +35,19 @@ def _program_name(argv0: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``discordit`` argument parser."""
-    parser = argparse.ArgumentParser(
-        description="Send a Discord message through an incoming webhook.",
-    )
+    parser = argparse.ArgumentParser(description="Send a Discord message through an incoming webhook.")
     parser.add_argument("-w", "--webhook", default=None, metavar="URL", help="Discord webhook URL")
     parser.add_argument("-p", "--profile", default=None, metavar="NAME", help="Profile name")
-    parser.add_argument(
-        "--config",
-        default=None,
-        metavar="PATH",
-        help="Config file (default: ~/.discordit.yml)",
-    )
+    parser.add_argument("--config", default=None, metavar="PATH", help="Config file (default: ~/.discordit.yml)")
     parser.add_argument("-u", "--username", default=None, help="Display name")
     parser.add_argument("--avatar-url", default=None, help="Avatar URL")
     tts = parser.add_mutually_exclusive_group()
     tts.add_argument("--tts", dest="tts_flag", action="store_const", const=True, help="Enable TTS")
-    tts.add_argument(
-        "--no-tts", dest="tts_flag", action="store_const", const=False, help="Disable TTS"
-    )
+    tts.add_argument("--no-tts", dest="tts_flag", action="store_const", const=False, help="Disable TTS")
     parser.set_defaults(tts_flag=None)
     parser.add_argument("--thread-name", default=None, help="Forum thread name")
     parser.add_argument("--allowed-mentions", default=None, help="Allowed mentions JSON object")
-    parser.add_argument(
-        "-T",
-        "--timeout",
-        type=_positive_timeout,
-        default=None,
-        metavar="SECONDS",
-        help=f"Request timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
+    parser.add_argument("-T", "--timeout", type=_positive_timeout, default=None, metavar="SECONDS", help=f"Request timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
     parser.add_argument("-t", "--text", default=None, help="Message content")
     parser.add_argument("--embed", default=None, help="One embed as a JSON object")
     parser.add_argument("--file", default=None, help="File to upload")

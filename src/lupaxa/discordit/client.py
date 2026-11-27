@@ -107,23 +107,13 @@ class Discordit:
         if not webhook_url.startswith(WEBHOOK_PREFIX):
             raise ValueError(f"Invalid webhook URL - should start with {WEBHOOK_PREFIX}")
         self.webhook_url = webhook_url
-        self.username = (
-            None if username is None else require_text(username, "username", MAX_USERNAME)
-        )
-        self.avatar_url = (
-            None if avatar_url is None else require_text(avatar_url, "avatar_url", 10**6)
-        )
+        self.username = None if username is None else require_text(username, "username", MAX_USERNAME)
+        self.avatar_url = None if avatar_url is None else require_text(avatar_url, "avatar_url", 10**6)
         if not isinstance(tts, bool):
             raise ValueError("tts must be a boolean")
         self.tts = tts
-        self.thread_name = (
-            None
-            if thread_name is None
-            else require_text(thread_name, "thread_name", MAX_THREAD_NAME)
-        )
-        self.allowed_mentions = (
-            None if allowed_mentions is None else parse_allowed_mentions(allowed_mentions)
-        )
+        self.thread_name = None if thread_name is None else require_text(thread_name, "thread_name", MAX_THREAD_NAME)
+        self.allowed_mentions = None if allowed_mentions is None else parse_allowed_mentions(allowed_mentions)
         self.timeout = require_timeout(timeout)
         if not self.valid_webhook(self.webhook_url):
             raise ValueError(_invalid_webhook(self.webhook_url))
@@ -166,21 +156,9 @@ class Discordit:
             raise ValueError("Invalid json") from exc
         return cast(JsonValue, parsed)
 
-    def send_payload(
-        self,
-        payload: dict[str, JsonValue],
-        *,
-        file_path: str | None = None,
-    ) -> bool:
+    def send_payload(self, payload: dict[str, JsonValue], *, file_path: str | None = None) -> bool:
         """POST ``payload``. A file is sent as multipart ``payload_json``."""
-        body = _with_defaults(
-            payload,
-            self.username,
-            self.avatar_url,
-            self.tts,
-            self.thread_name,
-            self.allowed_mentions,
-        )
+        body = _with_defaults(payload, self.username, self.avatar_url, self.tts, self.thread_name, self.allowed_mentions)
         return self._post(body, file_path)
 
     def validate(self) -> bool:
@@ -204,43 +182,21 @@ class Discordit:
             if len(normalized) > MAX_CONTENT:
                 raise ValueError(f"content must be at most {MAX_CONTENT} characters")
         if file_path is None:
-            response = requests.post(
-                self.webhook_url,
-                headers={"Content-Type": "application/json"},
-                json=body,
-                timeout=self.timeout,
-                allow_redirects=False,
-            )
+            response = requests.post(self.webhook_url, headers={"Content-Type": "application/json"}, json=body, timeout=self.timeout, allow_redirects=False)
         else:
             path = Path(file_path)
             if not path.is_file():
                 raise ValueError(f"file not found: {file_path}")
             with path.open("rb") as handle:
-                response = requests.post(
-                    self.webhook_url,
-                    data={"payload_json": json.dumps(body)},
-                    files={"files[0]": (path.name, handle)},
-                    timeout=self.timeout,
-                    allow_redirects=False,
-                )
+                response = requests.post(self.webhook_url, data={"payload_json": json.dumps(body)}, files={"files[0]": (path.name, handle)}, timeout=self.timeout, allow_redirects=False)
         return _raise_for_status(response, self.webhook_url)
 
 
 def _with_defaults(
-    payload: dict[str, JsonValue],
-    username: str | None,
-    avatar_url: str | None,
-    tts: bool,
-    thread_name: str | None,
-    allowed_mentions: dict[str, JsonValue] | None,
+    payload: dict[str, JsonValue], username: str | None, avatar_url: str | None, tts: bool, thread_name: str | None, allowed_mentions: dict[str, JsonValue] | None
 ) -> dict[str, JsonValue]:
     body = dict(payload)
-    for key, value in (
-        ("username", username),
-        ("avatar_url", avatar_url),
-        ("thread_name", thread_name),
-        ("allowed_mentions", allowed_mentions),
-    ):
+    for key, value in (("username", username), ("avatar_url", avatar_url), ("thread_name", thread_name), ("allowed_mentions", allowed_mentions)):
         if key not in body and value is not None:
             body[key] = value
     if "tts" not in body and tts:
@@ -259,10 +215,7 @@ def _raise_for_status(response: requests.Response, webhook_url: str) -> bool:
 
 
 def _invalid_webhook(webhook_url: str) -> str:
-    return (
-        f"Invalid webhook URL for webhook {_webhook_id(webhook_url)}"
-        " - please check your configuration"
-    )
+    return f"Invalid webhook URL for webhook {_webhook_id(webhook_url)} - please check your configuration"
 
 
 def _webhook_id(webhook_url: str) -> str:

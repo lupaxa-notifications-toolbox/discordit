@@ -8,25 +8,9 @@ from pathlib import Path
 
 import yaml
 
-from .client import (
-    DEFAULT_TIMEOUT,
-    MAX_THREAD_NAME,
-    MAX_USERNAME,
-    JsonValue,
-    parse_allowed_mentions,
-    require_text,
-    require_timeout,
-)
+from .client import DEFAULT_TIMEOUT, MAX_THREAD_NAME, MAX_USERNAME, JsonValue, parse_allowed_mentions, require_text, require_timeout
 
-_PROFILE_FIELDS = (
-    "webhook_url",
-    "username",
-    "avatar_url",
-    "tts",
-    "thread_name",
-    "allowed_mentions",
-    "timeout",
-)
+_PROFILE_FIELDS = ("webhook_url", "username", "avatar_url", "tts", "thread_name", "allowed_mentions", "timeout")
 
 
 class ConfigError(ValueError):
@@ -128,34 +112,13 @@ def resolve_settings(
         resolved_timeout = profile.timeout
     else:
         resolved_timeout = DEFAULT_TIMEOUT
-    mentions = (
-        _mentions_json(allowed_mentions)
-        if allowed_mentions is not None
-        else None
-        if profile is None
-        else profile.allowed_mentions
-    )
+    mentions = _mentions_json(allowed_mentions) if allowed_mentions is not None else None if profile is None else profile.allowed_mentions
     return ResolvedSettings(
         webhook_url=resolved_webhook,
-        username=_pick_text(
-            username,
-            None if profile is None else profile.username,
-            "username",
-            MAX_USERNAME,
-        ),
-        avatar_url=_pick_text(
-            avatar_url,
-            None if profile is None else profile.avatar_url,
-            "avatar_url",
-            None,
-        ),
+        username=_pick_text(username, None if profile is None else profile.username, "username", MAX_USERNAME),
+        avatar_url=_pick_text(avatar_url, None if profile is None else profile.avatar_url, "avatar_url", None),
         tts=resolved_tts,
-        thread_name=_pick_text(
-            thread_name,
-            None if profile is None else profile.thread_name,
-            "thread_name",
-            MAX_THREAD_NAME,
-        ),
+        thread_name=_pick_text(thread_name, None if profile is None else profile.thread_name, "thread_name", MAX_THREAD_NAME),
         allowed_mentions=mentions,
         timeout=resolved_timeout,
     )
@@ -165,12 +128,7 @@ def _pick(cli_value: str | None, profile_value: str | None) -> str | None:
     return cli_value if cli_value is not None else profile_value
 
 
-def _pick_text(
-    cli_value: str | None,
-    profile_value: str | None,
-    field: str,
-    limit: int | None,
-) -> str | None:
+def _pick_text(cli_value: str | None, profile_value: str | None, field: str, limit: int | None) -> str | None:
     chosen = _pick(cli_value, profile_value)
     if chosen is None:
         return None

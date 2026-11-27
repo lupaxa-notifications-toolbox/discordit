@@ -54,15 +54,7 @@ def test_text_calls_send_payload() -> None:
     client = MagicMock()
     with patch("lupaxa.discordit.cli.Discordit", return_value=client) as ctor:
         assert main([*_BASE, "--username", "PyBot", "--text", "hi"]) == 0
-    ctor.assert_called_once_with(
-        WEBHOOK,
-        username="PyBot",
-        avatar_url=None,
-        tts=False,
-        thread_name=None,
-        allowed_mentions=None,
-        timeout=10.0,
-    )
+    ctor.assert_called_once_with(WEBHOOK, username="PyBot", avatar_url=None, tts=False, thread_name=None, allowed_mentions=None, timeout=10.0)
     client.send_payload.assert_called_once_with({"content": "hi"}, file_path=None)
 
 
@@ -72,13 +64,8 @@ def test_embed_and_file(tmp_path: Path) -> None:
     client = MagicMock()
     client.convert_to_json.return_value = {"title": "Hi"}
     with patch("lupaxa.discordit.cli.Discordit", return_value=client):
-        assert (
-            main([*_BASE, "--embed", '{"title": "Hi"}', "--file", str(path), "--text", "see"]) == 0
-        )
-    client.send_payload.assert_called_once_with(
-        {"content": "see", "embeds": [{"title": "Hi"}]},
-        file_path=str(path),
-    )
+        assert main([*_BASE, "--embed", '{"title": "Hi"}', "--file", str(path), "--text", "see"]) == 0
+    client.send_payload.assert_called_once_with({"content": "see", "embeds": [{"title": "Hi"}]}, file_path=str(path))
 
 
 def test_profile_fills_client_and_flags_override(tmp_path: Path) -> None:
@@ -94,30 +81,19 @@ def test_profile_fills_client_and_flags_override(tmp_path: Path) -> None:
                 "    tts: true",
                 "    thread_name: Alerts",
                 "    timeout: 15",
-            ],
+            ]
         ),
         encoding="utf-8",
     )
     client = MagicMock()
     with patch("lupaxa.discordit.cli.Discordit", return_value=client) as ctor:
         assert main(["-p", "testing", "--config", str(path), "--no-tts", "--text", "hi"]) == 0
-    ctor.assert_called_once_with(
-        WEBHOOK,
-        username="PyBot",
-        avatar_url="https://example.com/a.png",
-        tts=False,
-        thread_name="Alerts",
-        allowed_mentions=None,
-        timeout=15.0,
-    )
+    ctor.assert_called_once_with(WEBHOOK, username="PyBot", avatar_url="https://example.com/a.png", tts=False, thread_name="Alerts", allowed_mentions=None, timeout=15.0)
 
 
 def test_unknown_profile_exits_two(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "discordit.yml"
-    path.write_text(
-        f"profiles:\n  testing:\n    webhook_url: {WEBHOOK}\n",
-        encoding="utf-8",
-    )
+    path.write_text(f"profiles:\n  testing:\n    webhook_url: {WEBHOOK}\n", encoding="utf-8")
     assert main(["-p", "missing", "--config", str(path), "--text", "hi"]) == 2
     assert "profile not found" in capsys.readouterr().err
 
